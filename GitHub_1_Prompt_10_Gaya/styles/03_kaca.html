@@ -1,0 +1,129 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Lukisan Kaca</title>
+<style>html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center}canvas{height:100vh;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 1080, H = 1920, L = 6, TAU = Math.PI * 2, GROUND = 1500, KX = 430, S = 1.35;
+const mod = (a, b) => ((a % b) + b) % b;
+const GOLD = ['#7A5212', '#F7D774', '#B8862B'];
+
+// paint on the back of the glass: smooth airbrushed gradient, heavy black contour, a gold-leaf hairline inside it
+function kaca(path, a, b, y0, y1, lw = 8) {
+  const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b);
+  g.fillStyle = gr; g.beginPath(); path(); g.fill();
+  g.lineJoin = 'round'; g.strokeStyle = '#050505'; g.lineWidth = lw; g.beginPath(); path(); g.stroke();
+  g.strokeStyle = 'rgba(247,215,116,0.85)'; g.lineWidth = lw * 0.22; g.stroke();
+}
+function goldGrad(y0, y1) { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, GOLD[1]); gr.addColorStop(0.5, GOLD[2]); gr.addColorStop(1, GOLD[0]); return gr; }
+// wadasan: Cirebon rock, built from stacked rounded steps with contour bands
+function wadasan(x, base, w, h, a, b) {
+  const steps = 4;
+  for (let k = 0; k < steps; k++) {
+    const sw = w * (1 - k * 0.2), sh = h * (1 - k * 0.22), sx = x + (w - sw) * (k % 2 ? 0.65 : 0.35);
+    const p = () => { g.moveTo(sx, base); g.lineTo(sx, base - sh + 40); g.quadraticCurveTo(sx, base - sh, sx + 40, base - sh); g.lineTo(sx + sw - 40, base - sh); g.quadraticCurveTo(sx + sw, base - sh, sx + sw, base - sh + 40); g.lineTo(sx + sw, base); g.closePath(); };
+    kaca(p, a, b, base - sh, base, 7);
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(sx + 30, base - sh + 22); g.lineTo(sx + sw - 30, base - sh + 22); g.stroke();
+  }
+}
+
+function kancil(t) {
+  const step = (t % 0.5) / 0.5, bob = -Math.abs(Math.sin(step * Math.PI)) * 12, blink = (t % 3) > 2.85 ? 0.15 : 1;
+  g.save(); g.translate(KX, GROUND + bob); g.scale(S, S);
+  [[-72, 0], [-38, 0.5], [48, 0.5], [82, 0]].forEach(([lx, ph]) => {
+    g.save(); g.translate(lx, -115); g.rotate(Math.sin(TAU * (t / 0.5 + ph)) * 0.42);
+    kaca(() => g.roundRect(-9, 0, 18, 112, 8), '#B0672C', '#4A220C', 0, 112, 5);
+    g.fillStyle = goldGrad(100, 116); g.fillRect(-10, 100, 20, 15); g.restore();
+  });
+  kaca(() => { g.moveTo(-112, -195); g.lineTo(-150, -236); g.lineTo(-104, -170); g.closePath(); }, '#FFF3D6', '#D8B37A', -236, -170, 5);
+  kaca(() => g.ellipse(0, -170, 120, 72, 0, 0, TAU), '#E08A3C', '#6E2E0E', -242, -98);
+  kaca(() => { g.moveTo(58, -212); g.lineTo(96, -292); g.lineTo(146, -276); g.lineTo(104, -178); g.closePath(); }, '#E08A3C', '#8A3E14', -292, -178, 6);
+  kaca(() => g.ellipse(14, -138, 78, 28, 0, 0, TAU), '#FFF6E2', '#E3C390', -166, -110, 5);
+  // gold spots along the back, like foil dots
+  [[-60, -205], [-20, -218], [20, -214], [-40, -180], [0, -190], [40, -186]].forEach(([x, y]) => { g.fillStyle = goldGrad(y - 9, y + 9); g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.strokeStyle = '#050505'; g.lineWidth = 3; g.stroke(); });
+  kaca(() => { g.moveTo(96, -338); g.lineTo(70, -424); g.lineTo(124, -346); g.closePath(); g.moveTo(132, -344); g.lineTo(158, -426); g.lineTo(164, -332); g.closePath(); }, '#F09A4C', '#8A3E14', -426, -332, 6);
+  kaca(() => g.ellipse(120, -300, 58, 52, 0, 0, TAU), '#F2A257', '#9A4818', -352, -248);
+  kaca(() => g.ellipse(170, -280, 44, 27, 0.35, 0, TAU), '#FFF6E2', '#E3C390', -307, -253, 6);
+  g.fillStyle = '#050505'; g.beginPath(); g.ellipse(128, -306, 15, 18 * blink, 0, 0, TAU); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(134, -314, 5.5 * blink, 0, TAU); g.fill();
+  g.fillStyle = '#050505'; g.beginPath(); g.arc(208, -266, 9, 0, TAU); g.fill();
+  // red cheek, as on the painted figures
+  g.fillStyle = 'rgba(214,40,40,0.55)'; g.beginPath(); g.ellipse(150, -276, 14, 9, 0, 0, TAU); g.fill();
+  g.restore();
+  return {x: KX + 85 * S, y: GROUND + bob - 235 * S};
+}
+function kite(t, neck) {
+  const kx = 790 + Math.sin(TAU * t / 3) * 40, ky = 420 + Math.sin(TAU * t / 2) * 26, rot = Math.sin(TAU * t / 1.5) * 0.12;
+  g.strokeStyle = '#F7D774'; g.lineWidth = 3; g.beginPath(); g.moveTo(neck.x, neck.y); g.quadraticCurveTo((neck.x + kx) / 2 + 60, (neck.y + ky) / 2 + 120, kx, ky + 110); g.stroke();
+  g.save(); g.translate(kx, ky); g.rotate(rot);
+  g.strokeStyle = '#050505'; g.lineWidth = 6; g.beginPath();
+  for (let k = 0; k <= 20; k++) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  g.strokeStyle = '#F7D774'; g.lineWidth = 2; g.stroke();
+  for (let k = 4; k <= 20; k += 5) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); kaca(() => { g.moveTo(x, y); g.lineTo(x - 24, y - 13); g.lineTo(x - 24, y + 13); g.closePath(); g.moveTo(x, y); g.lineTo(x + 24, y - 13); g.lineTo(x + 24, y + 13); g.closePath(); }, '#E03A3A', '#7A0E14', y - 13, y + 13, 4); }
+  kaca(() => { g.moveTo(0, -125); g.lineTo(98, -20); g.lineTo(0, 132); g.lineTo(-98, -20); g.closePath(); }, '#E8423C', '#6E0B12', -125, 132);
+  kaca(() => { g.moveTo(0, -80); g.lineTo(58, -20); g.lineTo(0, 70); g.lineTo(-58, -20); g.closePath(); }, '#1E7F7A', '#0A3B44', -80, 70, 5);
+  g.fillStyle = goldGrad(-44, 4); g.beginPath(); g.arc(0, -20, 24, 0, TAU); g.fill(); g.strokeStyle = '#050505'; g.lineWidth = 4; g.stroke();
+  g.restore();
+}
+
+function draw(t) {
+  t = mod(t, L);
+  g.clearRect(0, 0, W, H);
+  // dusk sky, airbrushed
+  const sky = g.createLinearGradient(0, 0, 0, 1200);
+  sky.addColorStop(0, '#0B1E3A'); sky.addColorStop(0.45, '#7B1F3A'); sky.addColorStop(0.8, '#E2652C'); sky.addColorStop(1, '#F7C35A');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // sun with a gold-leaf halo of rays
+  g.save(); g.translate(540, 900); g.rotate((t / L) * TAU / 12);
+  for (let i = 0; i < 24; i++) { g.rotate(TAU / 24); g.fillStyle = i % 2 ? 'rgba(247,215,116,0.35)' : 'rgba(247,215,116,0.18)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-30, -620); g.lineTo(30, -620); g.closePath(); g.fill(); }
+  g.restore();
+  kaca(() => g.arc(540, 900, 130, 0, TAU), '#FFF1B0', '#F2A42C', 770, 1030, 8);
+  // clouds as gold-edged scrolls, drifting once across per loop
+  for (let i = 0; i < 3; i++) {
+    const x = mod(i * 470 - (t / L) * 1400, 1400) - 160, y = 330 + i * 140;
+    kaca(() => { g.moveTo(x - 140, y); g.bezierCurveTo(x - 150, y - 60, x - 70, y - 80, x - 40, y - 40); g.bezierCurveTo(x - 20, y - 100, x + 80, y - 100, x + 80, y - 40); g.bezierCurveTo(x + 140, y - 60, x + 170, y, x + 130, y + 10); g.closePath(); }, '#F6E7D0', '#C79C7A', y - 100, y + 10, 7);
+  }
+  // birds
+  g.strokeStyle = '#050505'; g.lineWidth = 7; g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const x = mod(i * 320 - (t / L) * 1280, 1280) - 100, y = 620 + (i % 2) * 90 + Math.sin(TAU * t / 3 + i) * 20, f = Math.sin(TAU * t * 2 + i) * 18;
+    g.beginPath(); g.moveTo(x - 34, y - f); g.quadraticCurveTo(x - 14, y - 20, x, y); g.quadraticCurveTo(x + 14, y - 20, x + 34, y - f); g.stroke();
+  }
+  // mountains as wadasan rock
+  wadasan(-60, 1150, 560, 420, '#3FA39A', '#0D3D47');
+  wadasan(620, 1150, 520, 300, '#5BB7A8', '#124A52');
+  // terraces: glossy green bands with gold rims
+  [[1100, 1080, 1, '#9CCB4E', '#3E7A26'], [1210, 540, 1, '#B7D95A', '#4E8A2A'], [1320, 540, 2, '#7FBF48', '#2D6A22'], [1410, 540, 3, '#A6D255', '#3F7E26']].forEach(([top, per, n, a, b]) => {
+    const off = (t / L) * per * n;
+    kaca(() => { g.moveTo(-20, H); for (let x = -20; x <= W + 20; x += 15) g.lineTo(x, top + 18 * Math.sin(TAU * (x + off) / per)); g.lineTo(W + 20, H); g.closePath(); }, a, b, top, top + 160, 7);
+    g.fillStyle = 'rgba(20,60,20,0.55)';
+    for (let r = 0; r < 3; r++) for (let x = -mod(off, 36); x < W + 36; x += 36) { const y = top + 34 + r * 24 + 18 * Math.sin(TAU * (x + off) / per); g.beginPath(); g.ellipse(x, y, 4, 9, 0.3, 0, TAU); g.fill(); }
+  });
+  // pematang and the mirror-water in front
+  const front = (t / L) * 540 * 4;
+  kaca(() => g.rect(-20, GROUND - 14, W + 40, 56), '#8C5A2B', '#3E220C', GROUND - 14, GROUND + 42, 7);
+  kaca(() => g.rect(-20, GROUND + 42, W + 40, H), '#F2A04A', '#2B1A4A', GROUND + 42, H, 7);
+  g.strokeStyle = 'rgba(255,240,190,0.55)'; g.lineWidth = 5;
+  for (let r = 0; r < 10; r++) { const y = GROUND + 100 + r * 36; g.beginPath(); for (let x = -40; x < W + 40; x += 20) g.lineTo(x, y + Math.sin(TAU * (x + front) / 270 + r) * 7); g.stroke(); }
+  g.strokeStyle = '#050505'; g.lineWidth = 6;
+  for (let x = -mod(front, 90); x < W + 90; x += 90) { g.beginPath(); g.moveTo(x, GROUND - 12); g.lineTo(x - 12, GROUND - 40); g.moveTo(x, GROUND - 12); g.lineTo(x + 4, GROUND - 46); g.moveTo(x, GROUND - 12); g.lineTo(x + 18, GROUND - 36); g.stroke(); }
+  const neck = kancil(t);
+  kite(t, neck);
+  // ornamental black-and-gold frame
+  g.fillStyle = '#050505'; g.fillRect(0, 0, W, 46); g.fillRect(0, H - 46, W, 46); g.fillRect(0, 0, 46, H); g.fillRect(W - 46, 0, 46, H);
+  g.strokeStyle = goldGrad(0, H); g.lineWidth = 6; g.strokeRect(30, 30, W - 60, H - 60);
+  g.lineWidth = 3;
+  for (let x = 60; x < W - 40; x += 60) { g.beginPath(); g.arc(x, 23, 9, Math.PI, TAU); g.stroke(); g.beginPath(); g.arc(x, H - 23, 9, 0, Math.PI); g.stroke(); }
+  // light on the glass: a slow diagonal glare that crosses once per loop
+  const gx = -700 + (t / L) * 2600;
+  g.save(); g.globalCompositeOperation = 'screen';
+  const glare = g.createLinearGradient(gx, 0, gx + 500, 500);
+  glare.addColorStop(0, 'rgba(255,255,255,0)'); glare.addColorStop(0.5, 'rgba(255,255,255,0.22)'); glare.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = glare; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.05)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.6, 0); g.lineTo(0, H * 0.35); g.closePath(); g.fill();
+  g.restore();
+}
+window.draw = draw;
+const start = performance.now();
+(function loop() { draw((performance.now() - start) / 1000); requestAnimationFrame(loop); })();
+</script></body></html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Relief Candi</title>
+<style>html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center}canvas{height:100vh;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 1080, H = 1920, L = 6, TAU = Math.PI * 2, GROUND = 1500, KX = 430, S = 1.35;
+const mod = (a, b) => ((a % b) + b) % b;
+const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// andesite: grey volcanic stone, speckled and pitted
+function stone(base, seed) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { const v = rnd(seed + i); x.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.16)'; x.fillRect(rnd(seed + i * 3) * 256, rnd(seed + i * 7) * 256, 1 + v * 2.5, 1 + v * 2.5); }
+  for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,0.25)'; x.beginPath(); x.arc(rnd(seed + i * 11) * 256, rnd(seed + i * 13) * 256, 1 + rnd(i) * 2.5, 0, TAU); x.fill(); }
+  return g.createPattern(cv, 'repeat');
+}
+let BACK, FACE, TOP;
+// raking light from the upper left: a soft drop shadow, a rim of light, then the carved face
+function relief(path, pat, d = 6) {
+  g.save(); g.translate(d, d); g.filter = 'blur(3px)'; g.fillStyle = 'rgba(15,15,18,0.85)'; g.beginPath(); path(); g.fill(); g.restore();
+  g.save(); g.translate(-d * 0.35, -d * 0.35); g.fillStyle = 'rgba(235,232,220,0.55)'; g.beginPath(); path(); g.fill(); g.restore();
+  g.fillStyle = pat; g.beginPath(); path(); g.fill();
+}
+function incise(path, w = 4) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.save(); g.translate(1.5, 2); g.strokeStyle = 'rgba(235,232,220,0.4)'; g.lineWidth = w * 0.7; g.beginPath(); path(); g.stroke(); g.restore();
+  g.strokeStyle = 'rgba(20,20,24,0.8)'; g.lineWidth = w; g.beginPath(); path(); g.stroke();
+}
+
+function stupa(x, y, s) {
+  relief(() => { g.moveTo(x - 60 * s, y); g.quadraticCurveTo(x - 60 * s, y - 80 * s, x, y - 84 * s); g.quadraticCurveTo(x + 60 * s, y - 80 * s, x + 60 * s, y); g.closePath(); g.rect(x - 70 * s, y, 140 * s, 16 * s); g.rect(x - 14 * s, y - 120 * s, 28 * s, 40 * s); g.moveTo(x - 6 * s, y - 120 * s); g.lineTo(x, y - 150 * s); g.lineTo(x + 6 * s, y - 120 * s); g.closePath(); }, TOP, 4);
+  for (let k = 0; k < 3; k++) incise(() => { g.moveTo(x - 40 * s + k * 30 * s, y - 20 * s); g.lineTo(x - 30 * s + k * 30 * s, y - 50 * s); }, 2);
+}
+
+function kancil(t) {
+  const step = (t % 0.5) / 0.5, bob = -Math.abs(Math.sin(step * Math.PI)) * 10;
+  g.save(); g.translate(KX, GROUND + bob); g.scale(S, S);
+  [[-72, 0], [-38, 0.5], [48, 0.5], [82, 0]].forEach(([lx, ph]) => {
+    g.save(); g.translate(lx, -115); g.rotate(Math.sin(TAU * (t / 0.5 + ph)) * 0.38);
+    relief(() => g.roundRect(-10, 0, 20, 114, 9), TOP, 4); g.restore();
+  });
+  relief(() => { g.moveTo(-112, -195); g.lineTo(-148, -232); g.lineTo(-104, -170); g.closePath(); }, TOP, 4);
+  relief(() => { g.ellipse(0, -170, 120, 72, 0, 0, TAU); g.moveTo(58, -212); g.lineTo(96, -292); g.lineTo(146, -276); g.lineTo(104, -178); g.closePath(); }, TOP, 8);
+  relief(() => { g.moveTo(96, -338); g.lineTo(72, -420); g.lineTo(124, -346); g.closePath(); g.moveTo(132, -344); g.lineTo(156, -422); g.lineTo(164, -332); g.closePath(); }, TOP, 5);
+  relief(() => { g.ellipse(120, -300, 58, 52, 0, 0, TAU); g.ellipse(170, -280, 44, 27, 0.35, 0, TAU); }, TOP, 8);
+  // simple, worn details as on the temple panels
+  incise(() => { g.moveTo(-80, -126); g.quadraticCurveTo(10, -102, 96, -140); }, 4);
+  incise(() => { g.moveTo(108, -306); g.quadraticCurveTo(128, -324, 148, -306); g.quadraticCurveTo(128, -294, 108, -306); }, 4);
+  incise(() => { g.arc(205, -268, 5, 0, TAU); }, 3);
+  incise(() => { g.moveTo(66, -216); g.quadraticCurveTo(80, -190, 104, -182); }, 3);
+  g.restore();
+  return {x: KX + 85 * S, y: GROUND + bob - 235 * S};
+}
+function kite(t, neck) {
+  const kx = 790 + Math.sin(TAU * t / 3) * 40, ky = 440 + Math.sin(TAU * t / 2) * 26, rot = Math.sin(TAU * t / 1.5) * 0.12;
+  incise(() => { g.moveTo(neck.x, neck.y); g.quadraticCurveTo((neck.x + kx) / 2 + 60, (neck.y + ky) / 2 + 120, kx, ky + 110); }, 4);
+  g.save(); g.translate(kx, ky); g.rotate(rot);
+  incise(() => { for (let k = 0; k <= 20; k++) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } }, 5);
+  for (let k = 4; k <= 20; k += 5) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); relief(() => { g.moveTo(x, y); g.lineTo(x - 22, y - 12); g.lineTo(x - 22, y + 12); g.closePath(); g.moveTo(x, y); g.lineTo(x + 22, y - 12); g.lineTo(x + 22, y + 12); g.closePath(); }, TOP, 3); }
+  relief(() => { g.moveTo(0, -125); g.lineTo(98, -20); g.lineTo(0, 132); g.lineTo(-98, -20); g.closePath(); }, TOP, 7);
+  incise(() => { g.moveTo(0, -105); g.lineTo(0, 112); g.moveTo(-80, -20); g.lineTo(80, -20); g.moveTo(0, -60); g.lineTo(40, -20); g.lineTo(0, 30); g.lineTo(-40, -20); g.closePath(); }, 3);
+  g.restore();
+}
+
+function draw(t) {
+  t = mod(t, L);
+  if (!BACK) { BACK = stone('#6E6C68', 1); FACE = stone('#85827C', 2); TOP = stone('#9C998F', 3); }
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = BACK; g.fillRect(0, 0, W, H);
+  // late sun rakes across the panel, warmer at the top
+  const warm = g.createLinearGradient(0, 0, W, H); warm.addColorStop(0, 'rgba(255,170,90,0.22)'); warm.addColorStop(0.6, 'rgba(255,170,90,0.04)'); warm.addColorStop(1, 'rgba(20,30,60,0.25)');
+  // the sun: a lotus disc
+  g.save(); g.translate(300, 540); g.rotate((t / L) * TAU / 12);
+  relief(() => g.arc(0, 0, 100, 0, TAU), FACE, 7);
+  for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); incise(() => { g.moveTo(30, 0); g.quadraticCurveTo(70, -22, 92, 0); g.quadraticCurveTo(70, 22, 30, 0); }, 3); }
+  g.restore();
+  // scrolled clouds like the ones carved over the reliefs
+  for (let i = 0; i < 3; i++) {
+    const x = mod(i * 470 - (t / L) * 1400, 1400) - 160, y = 320 + i * 140;
+    relief(() => { g.moveTo(x - 130, y + 20); g.bezierCurveTo(x - 140, y - 50, x - 60, y - 70, x - 30, y - 30); g.bezierCurveTo(x - 10, y - 90, x + 90, y - 80, x + 90, y - 20); g.bezierCurveTo(x + 150, y - 30, x + 160, y + 20, x + 120, y + 20); g.closePath(); }, FACE, 5);
+    incise(() => { g.arc(x - 40, y - 10, 20, 0.5, TAU * 0.85); g.moveTo(x + 58, y - 8); g.arc(x + 40, y - 10, 18, 0.5, TAU * 0.85); }, 3);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = mod(i * 320 - (t / L) * 1280, 1280) - 100, y = 680 + (i % 2) * 90 + Math.sin(TAU * t / 3 + i) * 20, f = Math.sin(TAU * t * 2 + i) * 16;
+    relief(() => { g.moveTo(x - 38, y - f); g.quadraticCurveTo(x - 14, y - 16, x, y); g.quadraticCurveTo(x + 14, y - 16, x + 38, y - f); g.quadraticCurveTo(x + 10, y + 4, x, y + 9); g.quadraticCurveTo(x - 10, y + 4, x - 38, y - f); }, TOP, 3);
+  }
+  // mountain with a small stupa on the slope
+  relief(() => { g.moveTo(-60, 1140); g.lineTo(230, 770); g.lineTo(330, 754); g.lineTo(650, 1140); g.closePath(); }, FACE, 8);
+  for (let k = 0; k < 5; k++) incise(() => { g.moveTo(270 - k * 12, 790 + k * 26); g.quadraticCurveTo(200 - k * 30, 950, 140 - k * 30, 1130); }, 3);
+  relief(() => { g.moveTo(640, 1140); g.lineTo(900, 870); g.lineTo(1160, 1140); g.closePath(); }, FACE, 8);
+  stupa(840, 1080, 0.9);
+  [[1110, 1080, 1], [1220, 540, 1], [1330, 540, 2], [1425, 540, 3]].forEach(([top, per, n], j) => {
+    const off = (t / L) * per * n;
+    relief(() => { g.moveTo(-20, H); for (let x = -20; x <= W + 20; x += 15) g.lineTo(x, top + 16 * Math.sin(TAU * (x + off) / per)); g.lineTo(W + 20, H); g.closePath(); }, j % 2 ? TOP : FACE, 7);
+    for (let x = -mod(off, 45); x < W + 45; x += 45) incise(() => { const y = top + 40 + 16 * Math.sin(TAU * (x + off) / per); g.moveTo(x, y + 12); g.lineTo(x - 6, y - 8); g.moveTo(x, y + 12); g.lineTo(x + 6, y - 8); }, 3);
+  });
+  const front = (t / L) * 540 * 4;
+  relief(() => g.rect(-20, GROUND - 14, W + 40, 56), TOP, 7);
+  g.fillStyle = BACK; g.fillRect(0, GROUND + 50, W, H);
+  for (let r = 0; r < 8; r++) incise(() => { const y = GROUND + 100 + r * 36; for (let x = -40; x < W + 40; x += 20) g.lineTo(x, y + Math.sin(TAU * (x + front) / 270 + r) * 8); }, 4);
+  for (let x = -mod(front, 90); x < W + 90; x += 90) incise(() => { g.moveTo(x, GROUND - 12); g.lineTo(x - 12, GROUND - 40); g.moveTo(x, GROUND - 12); g.lineTo(x + 18, GROUND - 36); }, 4);
+  const neck = kancil(t);
+  kite(t, neck);
+  g.fillStyle = warm; g.fillRect(0, 0, W, H);
+  // the panel is built from stacked stone blocks: staggered joints cross everything
+  g.lineWidth = 3;
+  for (let r = 0; r * 150 < H; r++) {
+    const y = r * 150 + 130;
+    g.strokeStyle = 'rgba(20,20,22,0.55)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+    g.strokeStyle = 'rgba(230,225,210,0.25)'; g.beginPath(); g.moveTo(0, y + 3); g.lineTo(W, y + 3); g.stroke();
+    for (let x = (r % 2) * 130 + 60 + rnd(r) * 60; x < W; x += 240 + rnd(r * 9 + x) * 80) { g.strokeStyle = 'rgba(20,20,22,0.55)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 150); g.stroke(); }
+  }
+  // moss and lichen in the joints and corners
+  for (let i = 0; i < 26; i++) { const x = rnd(i * 5) * W, y = rnd(i * 5 + 2) * H, r = 20 + rnd(i) * 60; const m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, 'rgba(70,95,50,0.35)'); m.addColorStop(1, 'rgba(70,95,50,0)'); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // top and bottom mouldings of the gallery wall
+  [[0, 90], [H - 90, 90]].forEach(([y, h]) => {
+    g.fillStyle = TOP; g.fillRect(0, y, W, h);
+    const sh = g.createLinearGradient(0, y, 0, y + h); sh.addColorStop(0, 'rgba(255,240,210,0.35)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = sh; g.fillRect(0, y, W, h);
+  });
+}
+window.draw = draw;
+const start = performance.now();
+(function loop() { draw((performance.now() - start) / 1000); requestAnimationFrame(loop); })();
+</script></body></html>

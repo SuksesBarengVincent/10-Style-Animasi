@@ -1,0 +1,137 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ukiran Kayu</title>
+<style>html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center}canvas{height:100vh;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 1080, H = 1920, L = 6, TAU = Math.PI * 2, GROUND = 1500, KX = 430, S = 1.35;
+const mod = (a, b) => ((a % b) + b) % b;
+const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// teak grain textures, painted once: deep background, mid relief, raised high relief
+function grain(base, line, seed, vertical) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 70; i++) {
+    x.strokeStyle = line; x.globalAlpha = 0.18 + rnd(seed + i) * 0.3; x.lineWidth = 1 + rnd(seed + i * 3) * 3; x.beginPath();
+    const o = i * 7.3 + rnd(seed + i) * 6;
+    for (let k = 0; k <= 512; k += 8) { const w = Math.sin(k / 60 + i * 0.4) * 10 + Math.sin(k / 23 + i) * 3; vertical ? x.lineTo(o + w, k) : x.lineTo(k, o + w); }
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+  return g.createPattern(cv, 'repeat');
+}
+let DEEP, MID, HIGH;
+// one carved shape: undercut shadow down-right, catch-light up-left, then the wood face
+function relief(path, pat, d = 6) {
+  g.save(); g.translate(d, d * 1.1); g.fillStyle = 'rgba(25,10,2,0.8)'; g.beginPath(); path(); g.fill(); g.restore();
+  g.save(); g.translate(-d * 0.45, -d * 0.45); g.fillStyle = 'rgba(255,214,150,0.55)'; g.beginPath(); path(); g.fill(); g.restore();
+  g.fillStyle = pat; g.beginPath(); path(); g.fill();
+}
+// a chisel cut: dark groove with a light lip under it
+function incise(path, w = 4) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.save(); g.translate(1.5, 2); g.strokeStyle = 'rgba(255,214,150,0.45)'; g.lineWidth = w * 0.7; g.beginPath(); path(); g.stroke(); g.restore();
+  g.strokeStyle = 'rgba(30,12,2,0.85)'; g.lineWidth = w; g.beginPath(); path(); g.stroke();
+}
+// Jepara relung: a curling leaf tendril
+function relung(x, y, s, flip, a) {
+  g.save(); g.translate(x, y); g.scale(flip * s, s); g.rotate(a);
+  relief(() => { g.moveTo(0, 0); g.bezierCurveTo(40, -60, 120, -70, 140, -20); g.bezierCurveTo(150, 20, 100, 30, 90, 0); g.bezierCurveTo(110, -10, 115, -35, 95, -40); g.bezierCurveTo(60, -45, 30, -10, 14, 16); g.closePath(); }, MID, 5);
+  incise(() => { g.moveTo(20, 4); g.bezierCurveTo(50, -40, 100, -50, 120, -24); }, 3);
+  g.restore();
+}
+
+function kancil(t) {
+  const step = (t % 0.5) / 0.5, bob = -Math.abs(Math.sin(step * Math.PI)) * 12;
+  g.save(); g.translate(KX, GROUND + bob); g.scale(S, S);
+  [[-72, 0], [-38, 0.5], [48, 0.5], [82, 0]].forEach(([lx, ph]) => {
+    g.save(); g.translate(lx, -115); g.rotate(Math.sin(TAU * (t / 0.5 + ph)) * 0.42);
+    relief(() => g.roundRect(-9, 0, 18, 114, 8), HIGH, 4); g.restore();
+  });
+  relief(() => { g.moveTo(-112, -195); g.lineTo(-150, -236); g.lineTo(-104, -170); g.closePath(); }, HIGH, 4);
+  relief(() => { g.ellipse(0, -170, 120, 72, 0, 0, TAU); g.moveTo(58, -212); g.lineTo(96, -292); g.lineTo(146, -276); g.lineTo(104, -178); g.closePath(); }, HIGH, 7);
+  relief(() => { g.moveTo(96, -338); g.lineTo(70, -424); g.lineTo(124, -346); g.closePath(); g.moveTo(132, -344); g.lineTo(158, -426); g.lineTo(164, -332); g.closePath(); }, HIGH, 5);
+  relief(() => { g.ellipse(120, -300, 58, 52, 0, 0, TAU); g.ellipse(170, -280, 44, 27, 0.35, 0, TAU); }, HIGH, 7);
+  // carved details: belly line, hair strokes, leaf on the hip, eye and nostril
+  incise(() => { g.moveTo(-70, -128); g.quadraticCurveTo(10, -100, 92, -138); }, 4);
+  for (let i = 0; i < 7; i++) incise(() => { const x = -80 + i * 24; g.moveTo(x, -222); g.quadraticCurveTo(x + 10, -205, x + 4, -190); }, 3);
+  incise(() => { g.moveTo(-70, -170); g.bezierCurveTo(-40, -200, 0, -190, 6, -160); g.bezierCurveTo(-20, -150, -50, -150, -70, -170); }, 3);
+  incise(() => { g.moveTo(102, -338); g.lineTo(84, -398); g.moveTo(140, -340); g.lineTo(154, -400); }, 3);
+  g.fillStyle = 'rgba(30,12,2,0.9)'; g.beginPath(); g.ellipse(128, -306, 13, 16, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,214,150,0.6)'; g.beginPath(); g.arc(132, -312, 4, 0, TAU); g.fill();
+  incise(() => { g.arc(206, -268, 6, 0, TAU); }, 4);
+  incise(() => { g.moveTo(150, -262); g.quadraticCurveTo(180, -250, 205, -258); }, 3);
+  g.restore();
+  return {x: KX + 85 * S, y: GROUND + bob - 235 * S};
+}
+function kite(t, neck) {
+  const kx = 790 + Math.sin(TAU * t / 3) * 40, ky = 420 + Math.sin(TAU * t / 2) * 26, rot = Math.sin(TAU * t / 1.5) * 0.12;
+  incise(() => { g.moveTo(neck.x, neck.y); g.quadraticCurveTo((neck.x + kx) / 2 + 60, (neck.y + ky) / 2 + 120, kx, ky + 110); }, 4);
+  g.save(); g.translate(kx, ky); g.rotate(rot);
+  incise(() => { for (let k = 0; k <= 20; k++) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } }, 5);
+  for (let k = 4; k <= 20; k += 5) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); relief(() => { g.moveTo(x, y); g.lineTo(x - 22, y - 12); g.lineTo(x - 22, y + 12); g.closePath(); g.moveTo(x, y); g.lineTo(x + 22, y - 12); g.lineTo(x + 22, y + 12); g.closePath(); }, HIGH, 3); }
+  relief(() => { g.moveTo(0, -125); g.lineTo(98, -20); g.lineTo(0, 132); g.lineTo(-98, -20); g.closePath(); }, HIGH, 7);
+  incise(() => { g.moveTo(0, -110); g.lineTo(0, 118); g.moveTo(-84, -20); g.lineTo(84, -20); }, 4);
+  incise(() => { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; g.moveTo(0, -20); g.quadraticCurveTo(Math.cos(a + 0.4) * 30, -20 + Math.sin(a + 0.4) * 30, Math.cos(a) * 44, -20 + Math.sin(a) * 44); } }, 3);
+  g.restore();
+}
+
+function draw(t) {
+  t = mod(t, L);
+  if (!DEEP) { DEEP = grain('#5A3417', '#2E1607', 1, true); MID = grain('#8E5A2C', '#4E2C10', 2, false); HIGH = grain('#B47A40', '#6B3E18', 3, false); }
+  g.clearRect(0, 0, W, H);
+  // the carved-away background: deep, vertical grain, darker toward the edges
+  g.fillStyle = DEEP; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(540, 900, 300, 540, 900, 1200); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  // sun as a carved rosette, turning one petal per loop
+  g.save(); g.translate(300, 560); g.rotate((t / L) * TAU / 16);
+  relief(() => g.arc(0, 0, 110, 0, TAU), MID, 8);
+  for (let i = 0; i < 16; i++) { g.rotate(TAU / 16); incise(() => { g.moveTo(40, 0); g.quadraticCurveTo(80, 18, 104, 0); }, 4); }
+  relief(() => g.arc(0, 0, 42, 0, TAU), HIGH, 5);
+  g.restore();
+  // clouds as carved spiral scrolls
+  for (let i = 0; i < 3; i++) {
+    const x = mod(i * 470 - (t / L) * 1400, 1400) - 160, y = 300 + i * 150;
+    relief(() => { g.moveTo(x - 130, y + 20); g.bezierCurveTo(x - 140, y - 50, x - 60, y - 70, x - 30, y - 30); g.bezierCurveTo(x - 10, y - 90, x + 90, y - 80, x + 90, y - 20); g.bezierCurveTo(x + 150, y - 30, x + 160, y + 20, x + 120, y + 20); g.closePath(); }, MID, 6);
+    incise(() => { g.arc(x - 40, y - 10, 22, 0, TAU * 0.8); g.moveTo(x + 60, y); g.arc(x + 40, y - 10, 20, 0, TAU * 0.8); }, 3);
+  }
+  // birds: little carved birds
+  for (let i = 0; i < 4; i++) {
+    const x = mod(i * 320 - (t / L) * 1280, 1280) - 100, y = 680 + (i % 2) * 90 + Math.sin(TAU * t / 3 + i) * 20, f = Math.sin(TAU * t * 2 + i) * 18;
+    relief(() => { g.moveTo(x - 38, y - f); g.quadraticCurveTo(x - 14, y - 16, x, y); g.quadraticCurveTo(x + 14, y - 16, x + 38, y - f); g.quadraticCurveTo(x + 10, y + 4, x, y + 9); g.quadraticCurveTo(x - 10, y + 4, x - 38, y - f); }, HIGH, 3);
+  }
+  // mountains with chisel-line ridges
+  relief(() => { g.moveTo(-60, 1140); g.lineTo(230, 760); g.lineTo(330, 744); g.lineTo(650, 1140); g.closePath(); }, MID, 8);
+  for (let k = 0; k < 7; k++) incise(() => { g.moveTo(280 - k * 10, 770 + k * 20); g.quadraticCurveTo(200 - k * 30, 950, 120 - k * 30, 1130); }, 3);
+  relief(() => { g.moveTo(640, 1140); g.lineTo(900, 860); g.lineTo(1160, 1140); g.closePath(); }, MID, 8);
+  for (let k = 0; k < 5; k++) incise(() => { g.moveTo(905 + k * 6, 880 + k * 24); g.quadraticCurveTo(960 + k * 30, 1000, 1000 + k * 30, 1130); }, 3);
+  // terraces, each band a raised step with grooved planting rows
+  [[1100, 1080, 1], [1210, 540, 1], [1320, 540, 2], [1420, 540, 3]].forEach(([top, per, n], j) => {
+    const off = (t / L) * per * n;
+    relief(() => { g.moveTo(-20, H); for (let x = -20; x <= W + 20; x += 15) g.lineTo(x, top + 18 * Math.sin(TAU * (x + off) / per)); g.lineTo(W + 20, H); g.closePath(); }, j % 2 ? HIGH : MID, 7);
+    for (let x = -mod(off, 45); x < W + 45; x += 45) incise(() => { const y = top + 40 + 18 * Math.sin(TAU * (x + off) / per); g.moveTo(x, y + 12); g.lineTo(x - 6, y - 8); g.moveTo(x, y + 12); g.lineTo(x + 6, y - 8); }, 3);
+  });
+  // dike and the carved water
+  const front = (t / L) * 540 * 4;
+  relief(() => g.rect(-20, GROUND - 14, W + 40, 56), HIGH, 7);
+  g.fillStyle = DEEP; g.fillRect(0, GROUND + 50, W, H);
+  for (let r = 0; r < 10; r++) incise(() => { const y = GROUND + 100 + r * 36; for (let x = -40; x < W + 40; x += 20) g.lineTo(x, y + Math.sin(TAU * (x + front) / 270 + r) * 8); }, 4);
+  for (let x = -mod(front, 90); x < W + 90; x += 90) incise(() => { g.moveTo(x, GROUND - 12); g.lineTo(x - 12, GROUND - 40); g.moveTo(x, GROUND - 12); g.lineTo(x + 4, GROUND - 46); g.moveTo(x, GROUND - 12); g.lineTo(x + 18, GROUND - 36); }, 4);
+  const neck = kancil(t);
+  kite(t, neck);
+  // carved frame with relung tendrils in the corners
+  g.save(); g.fillStyle = MID;
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(60, 60, W - 120, H - 120); g.fill('evenodd'); g.restore();
+  incise(() => g.rect(60, 60, W - 120, H - 120), 6);
+  incise(() => g.rect(30, 30, W - 60, H - 60), 3);
+  relung(80, 160, 0.9, 1, 0.3); relung(W - 80, 160, 0.9, -1, 0.3); relung(80, H - 170, 0.9, 1, -0.6); relung(W - 80, H - 170, 0.9, -1, -0.6);
+  // varnish sheen
+  const sh = g.createLinearGradient(0, 0, W, H); sh.addColorStop(0, 'rgba(255,200,120,0.12)'); sh.addColorStop(0.5, 'rgba(255,200,120,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.15)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+}
+window.draw = draw;
+const start = performance.now();
+(function loop() { draw((performance.now() - start) / 1000); requestAnimationFrame(loop); })();
+</script></body></html>

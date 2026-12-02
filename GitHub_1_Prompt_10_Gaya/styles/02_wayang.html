@@ -1,0 +1,124 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Wayang Kulit</title>
+<style>html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center}canvas{height:100vh;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 1080, H = 1920, L = 6, TAU = Math.PI * 2, GROUND = 1500, KX = 430, S = 1.35;
+const SHADOW = '#120804';
+const mod = (a, b) => ((a % b) + b) % b;
+let SCREEN; // the lit kelir; holes are filled with it so they show the lamp through the leather
+
+// a leather puppet piece: soft blurred shadow first (the puppet is a little off the screen), then the sharp one
+function leather(path) {
+  g.save(); g.fillStyle = 'rgba(18,8,4,0.45)'; g.filter = 'blur(10px)'; g.translate(10, 6); g.beginPath(); path(); g.fill(); g.restore();
+  g.fillStyle = SHADOW; g.beginPath(); path(); g.fill();
+}
+// tatahan: chisel-punched holes
+// (the path is built in the puppet's own transform, then filled in screen space so the light lines up)
+function punch(path) { g.beginPath(); path(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = SCREEN; g.fill(); g.restore(); }
+function dotRow(x0, y0, x1, y1, n, r) { return () => { for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } }; }
+function slits(cx, cy, n, r0, r1, w) { return () => { for (let i = 0; i < n; i++) { const a = i * TAU / n; g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a + w) * r1, cy + Math.sin(a + w) * r1); g.lineTo(cx + Math.cos(a - w) * r1, cy + Math.sin(a - w) * r1); g.closePath(); } }; }
+
+function gunungan(cx, base, s, sway) {
+  g.save(); g.translate(cx, base); g.rotate(sway); g.scale(s, s);
+  const leaf = () => { g.moveTo(0, -620); g.bezierCurveTo(120, -520, 260, -300, 250, -120); g.lineTo(150, -120); g.lineTo(150, 0); g.lineTo(-150, 0); g.lineTo(-150, -120); g.lineTo(-250, -120); g.bezierCurveTo(-260, -300, -120, -520, 0, -620); g.closePath(); };
+  leather(leaf);
+  // tree of life: trunk and branches cut out, a gate at the bottom
+  punch(() => { g.rect(-10, -470, 20, 330); });
+  for (let k = 0; k < 6; k++) { const y = -440 + k * 55, w = 40 + k * 30; punch(() => { g.moveTo(0, y); g.quadraticCurveTo(w * 0.6, y - 30, w, y - 6); g.quadraticCurveTo(w * 0.6, y - 12, 0, y + 10); g.moveTo(0, y); g.quadraticCurveTo(-w * 0.6, y - 30, -w, y - 6); g.quadraticCurveTo(-w * 0.6, y - 12, 0, y + 10); }); }
+  punch(dotRow(-200, -150, 200, -150, 16, 6));
+  punch(() => { g.rect(-60, -100, 50, 80); g.rect(10, -100, 50, 80); });
+  punch(slits(0, -560, 10, 8, 34, 0.12));
+  g.restore();
+}
+
+function kancil(t) {
+  const step = (t % 0.5) / 0.5, bob = -Math.abs(Math.sin(step * Math.PI)) * 9, tilt = Math.sin(TAU * t / 1) * 0.03;
+  g.save(); g.translate(KX, GROUND + bob); g.rotate(tilt); g.scale(S, S);
+  // gapit: the horn rod that holds the puppet, running down into the banana trunk
+  g.strokeStyle = SHADOW; g.lineWidth = 7; g.beginPath(); g.moveTo(0, -260); g.lineTo(-6, 260); g.stroke();
+  [[-72, 0], [-38, 0.5], [48, 0.5], [82, 0]].forEach(([lx, ph]) => {
+    g.save(); g.translate(lx, -115); g.rotate(Math.sin(TAU * (t / 0.5 + ph)) * 0.35);
+    leather(() => { g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(5, 100); g.lineTo(14, 116); g.lineTo(-12, 116); g.lineTo(-5, 100); g.closePath(); });
+    g.restore();
+  });
+  const body = () => {
+    g.ellipse(0, -170, 120, 72, 0, 0, TAU);
+    g.moveTo(58, -212); g.lineTo(96, -292); g.lineTo(146, -276); g.lineTo(104, -178); g.closePath();
+    g.ellipse(120, -300, 58, 52, 0, 0, TAU); g.ellipse(170, -280, 44, 27, 0.35, 0, TAU);
+    g.moveTo(96, -338); g.lineTo(66, -430); g.lineTo(124, -346); g.closePath(); g.moveTo(132, -344); g.lineTo(160, -432); g.lineTo(164, -332); g.closePath();
+    g.moveTo(-112, -195); g.lineTo(-156, -240); g.lineTo(-104, -170); g.closePath();
+  };
+  leather(body);
+  // carved detail: almond eye, a collar of dots, scale rows on the body, a flower on the hip
+  punch(() => { g.moveTo(108, -306); g.quadraticCurveTo(128, -326, 150, -306); g.quadraticCurveTo(128, -292, 108, -306); });
+  punch(dotRow(70, -238, 130, -196, 6, 5));
+  for (let r = 0; r < 3; r++) punch(dotRow(-70 + r * 10, -205 + r * 30, 60 - r * 10, -205 + r * 30, 10 - r, 5 - r * 0.8));
+  punch(slits(-60, -165, 8, 6, 26, 0.18));
+  punch(() => { g.moveTo(90, -350); g.lineTo(84, -400); g.lineTo(100, -352); g.closePath(); g.moveTo(140, -350); g.lineTo(152, -404); g.lineTo(152, -346); g.closePath(); });
+  // the thin arm rod on the front leg
+  g.strokeStyle = SHADOW; g.lineWidth = 3; g.beginPath(); g.moveTo(82, -10); g.lineTo(150, 260); g.stroke();
+  g.restore();
+  return {x: KX + 85 * S, y: GROUND + bob - 235 * S};
+}
+function kite(t, neck) {
+  const kx = 790 + Math.sin(TAU * t / 3) * 40, ky = 420 + Math.sin(TAU * t / 2) * 26, rot = Math.sin(TAU * t / 1.5) * 0.12;
+  g.strokeStyle = SHADOW; g.lineWidth = 3; g.beginPath(); g.moveTo(neck.x, neck.y); g.quadraticCurveTo((neck.x + kx) / 2 + 60, (neck.y + ky) / 2 + 120, kx, ky + 110); g.stroke();
+  g.save(); g.translate(kx, ky); g.rotate(rot);
+  g.lineWidth = 5; g.beginPath();
+  for (let k = 0; k <= 20; k++) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  for (let k = 4; k <= 20; k += 5) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); leather(() => { g.moveTo(x, y); g.lineTo(x - 22, y - 12); g.lineTo(x - 22, y + 12); g.closePath(); g.moveTo(x, y); g.lineTo(x + 22, y - 12); g.lineTo(x + 22, y + 12); g.closePath(); }); }
+  leather(() => { g.moveTo(0, -125); g.lineTo(98, -20); g.lineTo(0, 132); g.lineTo(-98, -20); g.closePath(); });
+  punch(slits(0, -20, 12, 10, 52, 0.1));
+  punch(dotRow(-70, -20, -20, -90, 5, 5)); punch(dotRow(20, -90, 70, -20, 5, 5)); punch(dotRow(-70, -20, -10, 90, 5, 5)); punch(dotRow(10, 90, 70, -20, 5, 5));
+  g.restore();
+}
+
+function draw(t) {
+  t = mod(t, L);
+  g.clearRect(0, 0, W, H);
+  // blencong flame: flicker built from whole cycles per loop
+  const fl = 1 + 0.05 * Math.sin(TAU * t * 4) + 0.035 * Math.sin(TAU * t * 7.5 + 1) + 0.02 * Math.sin(TAU * t * 11.5);
+  const lx = 540 + Math.sin(TAU * t / 2) * 10;
+  SCREEN = g.createRadialGradient(lx, 1000, 30, lx, 1050, 1150 * fl);
+  SCREEN.addColorStop(0, '#FFE3A1'); SCREEN.addColorStop(0.35, '#F5A14A'); SCREEN.addColorStop(0.75, '#A2421A'); SCREEN.addColorStop(1, '#2A0D05');
+  g.fillStyle = SCREEN; g.fillRect(0, 0, W, H);
+  // cloth weave on the kelir
+  g.globalAlpha = 0.05; g.fillStyle = '#000';
+  for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2);
+  g.globalAlpha = 1;
+  // birds: little cut leather shapes on wires
+  for (let i = 0; i < 4; i++) {
+    const x = mod(i * 320 - (t / L) * 1280, 1280) - 100, y = 640 + (i % 2) * 90 + Math.sin(TAU * t / 3 + i) * 20, f = Math.sin(TAU * t * 2 + i) * 20;
+    leather(() => { g.moveTo(x - 40, y - f); g.quadraticCurveTo(x - 14, y - 16, x, y); g.quadraticCurveTo(x + 14, y - 16, x + 40, y - f); g.quadraticCurveTo(x + 10, y + 4, x, y + 10); g.quadraticCurveTo(x - 10, y + 4, x - 40, y - f); });
+  }
+  // the mountain is a gunungan, swaying a little as if held
+  gunungan(250, 1240, 0.95, Math.sin(TAU * t / 3) * 0.02);
+  gunungan(880, 1260, 0.6, Math.sin(TAU * t / 3 + 1) * 0.025);
+  // terraces: stepped leather strips, holes punched in rice rows
+  [[1180, 1080, 1, 0.22], [1300, 540, 2, 0.3], [1410, 540, 3, 0.4]].forEach(([top, per, n, a]) => {
+    const off = (t / L) * per * n;
+    g.globalAlpha = a;
+    leather(() => { g.moveTo(-20, H); for (let x = -20; x <= W + 20; x += 15) g.lineTo(x, top + 16 * Math.sin(TAU * (x + off) / per)); g.lineTo(W + 20, H); g.closePath(); });
+    g.globalAlpha = 1;
+    for (let x = -mod(off, 45); x < W + 45; x += 45) punch(() => { const y = top + 40 + 16 * Math.sin(TAU * (x + off) / per); g.moveTo(x, y + 14); g.lineTo(x - 7, y - 10); g.lineTo(x + 7, y - 10); g.closePath(); });
+  });
+  // the banana-trunk stage (debog) the puppets stand in
+  const front = (t / L) * 540 * 4;
+  g.fillStyle = SHADOW; g.fillRect(0, GROUND - 4, W, H);
+  g.fillStyle = '#2B1408';
+  for (let x = -mod(front, 60); x < W + 60; x += 60) g.fillRect(x, GROUND + 30, 4, 200);
+  g.fillStyle = '#3B1E0C'; g.fillRect(0, GROUND + 6, W, 10);
+  const neck = kancil(t);
+  kite(t, neck);
+  // gawangan frame and dark edges
+  const vig = g.createRadialGradient(540, 900, 500, 540, 900, 1250);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0A0402'; g.fillRect(0, 0, W, 70);
+}
+window.draw = draw;
+const start = performance.now();
+(function loop() { draw((performance.now() - start) / 1000); requestAnimationFrame(loop); })();
+</script></body></html>

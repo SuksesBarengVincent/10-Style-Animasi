@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Satu prompt Claude, sepuluh gaya seni Indonesia. Pilih gaya, salin prompt, tempel ke Claude.">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Prompt Kancil Sukses Bareng Vincent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column like a terminal session — proof (live gallery) first, then the prompt window, then the steps. */
+:root {
+  /* Sukses Bareng Vincent: dark maroon, one merah-putih accent. --yel is the accent fill (red), --ink the text on it (cream). */
+  --bg: #1C0609;
+  --panel: #26090E;
+  --panel-2: #2F0C12;
+  --line: #4A1A20;
+  --fg: #F5EFE4;
+  --soft: #C9B5AD;
+  --dim: #94766E;
+  --yel: #E3262B;
+  --ink: #F5EFE4;
+  --ok: #2E9E5B;
+  --acc-text: #FF5A5E;
+  --display: "Archivo", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --s-1: 0.875rem; --s0: 1rem; --s1: 1.125rem; --s2: 1.5rem; --s3: 2.25rem; --s4: clamp(2.6rem, 8vw, 4.6rem);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: var(--s0); line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+a { color: var(--acc-text); }
+:focus-visible { outline: 3px solid var(--yel); outline-offset: 3px; border-radius: 6px; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 12px; padding-block: 22px; }
+.top svg { width: 38px; height: 38px; flex: none; }
+.top b { font-family: var(--display); font-weight: 900; font-size: var(--s1); letter-spacing: -0.02em; }
+.top span { margin-left: auto; font-family: var(--mono); font-size: 0.8rem; color: var(--dim); }
+
+/* hero */
+.hero { padding-block: 28px 30px; display: grid; gap: 14px; }
+.hero h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: var(--s4); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
+.hero h1 em { font-style: normal; color: var(--acc-text); }
+.hero p { margin: 0; max-width: 56ch; color: var(--soft); font-size: var(--s1); }
+.hero .cta { justify-self: start; margin-top: 8px; display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; background: var(--yel); color: var(--ink); font-family: var(--display); font-weight: 900; font-size: var(--s1); text-decoration: none; letter-spacing: -0.01em; }
+
+/* gallery of real results */
+.gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tile { position: relative; border: 0; padding: 0; background: #000; border-radius: 14px; overflow: hidden; cursor: pointer; aspect-ratio: 3 / 4; max-width: 100%; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s, transform .15s; }
+.tile video { width: 100%; height: 100%; object-fit: cover; object-position: 45% 64%; display: block; }
+.tile .cap { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,0.72); font-family: var(--mono); font-size: 0.72rem; color: var(--fg); text-align: left; }
+.tile .cap i { font-style: normal; color: var(--acc-text); }
+.tile:hover { transform: translateY(-2px); }
+.tile[aria-pressed="true"] { outline-color: var(--acc-text); }
+.note { margin: 12px 0 0; font-family: var(--mono); font-size: 0.8rem; color: var(--dim); }
+
+/* the prompt window */
+h2 { font-family: var(--display); font-weight: 900; font-size: var(--s3); letter-spacing: -0.035em; line-height: 1.05; margin: 64px 0 10px; text-wrap: balance; }
+h2 + p { margin: 0 0 22px; color: var(--soft); max-width: 60ch; }
+.win { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--panel); }
+.bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--panel-2); border-bottom: 1px solid var(--line); position: relative; }
+.bar i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.bar .t { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 0.82rem; color: var(--soft); pointer-events: none; }
+.bar .copy { margin-left: auto; position: relative; z-index: 1; }
+.styles { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 1px solid var(--line); }
+.chip { font: 700 0.85rem var(--mono); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--yel); color: var(--ink); border-color: var(--acc-text); }
+.own { display: flex; flex: 1 1 220px; min-width: 0; }
+.own input { flex: 1; min-width: 0; font: 500 0.85rem var(--mono); padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--dim); background: transparent; color: var(--fg); }
+.own input::placeholder { color: var(--dim); }
+pre { margin: 0; padding: 20px; white-space: pre-wrap; word-break: break-word; font: 500 0.88rem/1.6 var(--mono); color: #D9D7CF; max-height: 460px; overflow: auto; }
+pre mark { background: var(--yel); color: var(--ink); padding: 0 6px; border-radius: 5px; font-weight: 700; }
+.copy { font: 900 0.95rem var(--display); padding: 9px 16px; border-radius: 10px; border: 0; background: var(--yel); color: var(--ink); cursor: pointer; }
+.copy.done { background: var(--ok); }
+.foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border-top: 1px solid var(--line); }
+.foot .copy { font-size: var(--s1); padding: 12px 22px; }
+.foot small { color: var(--dim); font-family: var(--mono); font-size: 0.78rem; }
+.tip { margin-top: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); color: var(--soft); }
+.tip b { color: var(--fg); }
+
+/* steps: a real sequence, so numbers carry meaning */
+ol.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; counter-reset: s; }
+ol.steps li { counter-increment: s; padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+ol.steps li::before { content: counter(s, decimal-leading-zero); display: block; font: 700 0.85rem var(--mono); color: var(--acc-text); margin-bottom: 8px; }
+ol.steps h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 900; font-size: var(--s1); letter-spacing: -0.015em; }
+ol.steps p { margin: 0; color: var(--soft); font-size: 0.95rem; }
+kbd { font: 700 0.8rem var(--mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); white-space: nowrap; }
+
+/* questions */
+details { border-bottom: 1px solid var(--line); padding-block: 14px; }
+summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: var(--s1); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::after { content: "+"; font-family: var(--mono); color: var(--acc-text); }
+details[open] summary::after { content: "−"; }
+details p { margin: 10px 0 0; color: var(--soft); max-width: 62ch; }
+
+.end { margin-top: 64px; padding: 26px; border-radius: 18px; background: var(--panel-2); border: 2px solid var(--yel); color: var(--fg); display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.end svg { width: 54px; height: 54px; flex: none; }
+.end div { flex: 1 1 260px; min-width: 0; }
+.end b { display: block; font-family: var(--display); font-weight: 900; font-size: var(--s2); letter-spacing: -0.03em; line-height: 1.1; }
+.end p { margin: 4px 0 0; }
+
+@media (max-width: 760px) {
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery .tile:nth-child(n+7) { display: none; }
+  .gallery.all .tile { display: block; }
+  .more { display: inline-flex !important; }
+  .top span { display: none; }
+  .bar .t { text-align: left; padding-left: 74px; }
+}
+.more { display: none; margin-top: 10px; font: 700 0.85rem var(--mono); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg viewBox="200 180 600 640" aria-hidden="true"><polygon points="240,210 400,210 580,790 420,790" fill="#F5EFE4"/><polygon points="600,210 760,210 580,790 420,790" fill="none" stroke="#1C0609" stroke-width="16"/><polygon points="510,500 670,500 580,790 420,790" fill="#F5EFE4"/><polygon points="600,210 760,210 670,500 510,500" fill="#E3262B"/></svg>
+    <b>Sukses Bareng Vincent</b>
+    <span>prompt gratis · tanpa daftar</span>
+  </header>
+
+  <section class="hero">
+    <h1>Satu prompt.<br><em>Sepuluh gaya Indonesia.</em></h1>
+    <p>Semua animasi di bawah dibuat dari prompt yang sama di Claude. Cuma kata gayanya yang diganti. Tanpa menggambar, tanpa edit: Claude menulis tiap animasi sebagai file HTML kecil yang bisa dibuka di browser apa saja.</p>
+    <a class="cta" href="#prompt">Ambil promptnya ↓</a>
+  </section>
+
+  <div class="gallery" id="gallery" aria-label="Sepuluh hasil"></div>
+  <button class="more" id="more" type="button">Lihat semua 10</button>
+  <p class="note">Ketuk satu gaya untuk memasukkannya ke prompt.</p>
+
+  <h2 id="prompt">Promptnya</h2>
+  <p>Pilih gaya, salin, tempel ke Claude. Sudah, itu saja.</p>
+
+  <div class="win">
+    <div class="bar">
+      <i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>
+      <span class="t">prompt.txt — claude</span>
+      <button class="copy" id="copyTop" type="button">Salin</button>
+    </div>
+    <div class="styles" id="chips" role="group" aria-label="Gaya">
+      <label class="own"><input id="ownStyle" type="text" placeholder="atau ketik gayamu sendiri…" aria-label="Gaya kamu sendiri" maxlength="60"></label>
+    </div>
+    <pre id="promptText"></pre>
+    <div class="foot">
+      <small id="countLabel">gaya: Batik</small>
+      <button class="copy" id="copyBottom" type="button">Salin prompt</button>
+    </div>
+  </div>
+  <div class="tip"><b>Mau karakter lain?</b> Ganti baris "Karakter" dan "Adegan" dengan apa saja: komodo naik ojek, kucing jualan bakso, atau produkmu yang berputar di atas meja. Biarkan baris pertama dan terakhir apa adanya. Dua baris itu yang bikin loop-nya jalan.</div>
+
+  <h2>Cara pakai</h2>
+  <p>Kira-kira dua menit, dari awal sampai selesai.</p>
+  <ol class="steps">
+    <li><h3>Buka Claude</h3><p>Buka claude.ai dan mulai chat baru. Akun gratis bisa dipakai; paket berbayar lebih andal untuk jawaban yang panjang.</p></li>
+    <li><h3>Tempel dan kirim</h3><p>Salin prompt di atas, tempel, lalu kirim. Claude mungkin butuh satu-dua menit. Tunggu sampai selesai.</p></li>
+    <li><h3>Tonton hasilnya</h3><p>Jawabannya muncul sebagai artifact yang bisa langsung diputar di chat. Tidak muncul? Simpan kodenya sebagai <kbd>kancil.html</kbd> lalu buka di browser.</p></li>
+    <li><h3>Rekam loop-nya</h3><p>Rekam layar sekitar 6 detik: <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> di Windows, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> di Mac, atau perekam layar di HP. 6 detik yang mana saja bisa.</p></li>
+    <li><h3>Layar hitam?</h3><p>Balas "perbaiki error-nya" di chat yang sama, atau kirim ulang promptnya di chat baru. Kadang memang terjadi. Itu normal.</p></li>
+  </ol>
+
+  <h2>Pertanyaan</h2>
+  <div>
+    <details><summary>Kenapa kancilku beda dengan punyamu?</summary><p>Tiap kali dijalankan, gambarnya baru. Prompt sama, gaya sama, kancilnya sedikit beda tiap kali. Jalankan dua kali dan simpan yang paling kamu suka.</p></details>
+    <details><summary>Bayar tidak?</summary><p>Promptnya gratis. Claude punya paket gratis; kalau pemakaiannya banyak, perlu paket berbayar.</p></details>
+    <details><summary>Boleh aku posting hasilnya?</summary><p>Boleh, pakai promptnya sesukamu, termasuk di videomu sendiri. Kalau kamu posting video 10 gaya, sebut Sukses Bareng Vincent sangat dihargai, tapi tidak wajib.</p></details>
+    <details><summary>Bisa dipakai di AI lain?</summary><p>Ini cuma teks biasa, jadi bisa dicoba di AI mana pun yang bisa menulis kode. Kesepuluh hasil ini semuanya dibuat dengan Claude.</p></details>
+  </div>
+
+  <section class="end">
+    <svg viewBox="200 180 600 640" aria-hidden="true"><polygon points="240,210 400,210 580,790 420,790" fill="#F5EFE4"/><polygon points="600,210 760,210 580,790 420,790" fill="none" stroke="#2F0C12" stroke-width="16"/><polygon points="510,500 670,500 580,790 420,790" fill="#F5EFE4"/><polygon points="600,210 760,210 670,500 510,500" fill="#E3262B"/></svg>
+    <div><b>Mau lihat cara lengkapnya?</b><p>Di YouTube, Sukses Bareng Vincent menunjukkan cara membuat video animasi utuh dengan Claude, dari awal sampai akhir.</p></div>
+    <a class="copy" style="text-decoration:none;padding:14px 22px" href="https://www.youtube.com/@ZeroEdit101" target="_blank" rel="noopener">Tonton di YouTube</a>
+  </section>
+</div>
+
+<script>
+const STYLES = ['Batik', 'Wayang Kulit', 'Lukisan Kaca', 'Ukiran Kayu', 'Relief Candi', 'Kamasan Bali', 'Tenun Ikat', 'Lukisan Becak', 'Neon Jakarta', 'Mooi Indie'];
+const PROMPT = `Buat satu file HTML mandiri dengan kanvas 1080x1920 (diskalakan pas ke jendela, hitam di sekelilingnya) yang memutar animasi loop mulus 6 detik. Pakai kanvas 2D saja: tanpa gambar, tanpa library, tanpa file dari luar.
+
+Karakter: seekor kancil kecil yang bulat, matanya besar dan gelap, telinganya runcing, kakinya kurus. Di lehernya terikat benang, dan di ujung benang itu ada layangan yang terbang tinggi.
+
+Adegan: senja. Kancil berjalan di pematang sawah terasering, sementara sawah bergeser di belakangnya. Ada gunung di kejauhan. Layangan bergoyang tertiup angin dan ekornya melambai. Beberapa burung terbang di langit.
+
+Gaya: [GAYA]. Totalitas: bentuk, warna, garis, tekstur, cahaya, sampai cara benda bergerak harus terasa seperti gaya ini.
+
+Kode: taruh semua gambar di satu fungsi draw(t), t = waktu dalam detik, dan hitung semuanya dari t supaya loop 6 detik mulus. Ekspos sebagai window.draw dan jalankan dengan requestAnimationFrame. Tanpa teks di layar. Balas hanya dengan HTML.`;
+
+let style = STYLES[0];
+const pre = document.getElementById('promptText');
+const chips = document.getElementById('chips');
+const own = document.getElementById('ownStyle');
+const gallery = document.getElementById('gallery');
+const label = document.getElementById('countLabel');
+
+// gallery: the real clips, muted loops
+STYLES.forEach((name, i) => {
+  const n = 'K' + String(i + 1).padStart(2, '0');
+  const b = document.createElement('button');
+  b.className = 'tile'; b.type = 'button'; b.setAttribute('aria-label', 'Pakai gaya ' + name);
+  b.innerHTML = `<video src="v/${n}.mp4" poster="v/${n}.jpg" muted loop playsinline autoplay preload="metadata"></video><span class="cap"><i>${String(i + 1).padStart(2, '0')}</i>${name}</span>`;
+  b.addEventListener('click', () => { pick(name); document.getElementById('prompt').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+  gallery.appendChild(b);
+});
+document.getElementById('more').addEventListener('click', e => { gallery.classList.add('all'); e.currentTarget.hidden = true; });
+
+// style chips
+STYLES.forEach(name => {
+  const c = document.createElement('button');
+  c.className = 'chip'; c.type = 'button'; c.textContent = name;
+  c.addEventListener('click', () => { own.value = ''; pick(name); });
+  chips.insertBefore(c, chips.querySelector('.own'));
+});
+own.addEventListener('input', () => { const v = own.value.trim(); pick(v || STYLES[0], !!v); });
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])); }
+function pick(name, custom = false) {
+  style = name;
+  const [a, b] = PROMPT.split('[GAYA]');
+  pre.innerHTML = esc(a) + '<mark>' + esc(name) + '</mark>' + esc(b);
+  chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(!custom && c.textContent === name)));
+  gallery.querySelectorAll('.tile').forEach((t, i) => t.setAttribute('aria-pressed', String(!custom && STYLES[i] === name)));
+  label.textContent = 'gaya: ' + name;
+}
+pick(style);
+
+// copy: clipboard API inside the click, with a select-the-text fallback
+function copy(btn, text = PROMPT.replace('[GAYA]', style), source = pre) {
+  const done = (msg) => { const old = btn.dataset.label || btn.textContent; btn.dataset.label = old; btn.textContent = msg; btn.classList.add('done'); setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1800); };
+  const fallback = () => {
+    const r = document.createRange(); r.selectNodeContents(source);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    done(ok ? 'Tersalin ✓' : 'Terpilih: tekan Ctrl+C');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done('Tersalin ✓'), fallback);
+  else fallback();
+}
+document.getElementById('copyTop').addEventListener('click', e => copy(e.currentTarget));
+document.getElementById('copyBottom').addEventListener('click', e => copy(e.currentTarget));
+</script>

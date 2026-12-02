@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Batik</title>
+<style>html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center}canvas{height:100vh;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+const W = 1080, H = 1920, L = 6, TAU = Math.PI * 2, GROUND = 1500, KX = 430, S = 1.35;
+const INK = '#3A2112', CREAM = '#F2E5C7', SOGAN = '#9A6230', SOGAND = '#5F3A1B', INDIGO = '#22305C', INDIGOL = '#5C78A8', GOLD = '#D19C42';
+const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const mod = (a, b) => ((a % b) + b) % b;
+
+// one batik shape: wax-flat fill, an optional motif inside, a canting outline and a row of "cecek" dots along the inner edge
+function wax(path, fill, motif, lw = 6) {
+  g.fillStyle = fill; g.beginPath(); path(); g.fill();
+  g.save(); g.beginPath(); path(); g.clip();
+  if (motif) motif();
+  g.setLineDash([0, 17]); g.lineCap = 'round'; g.lineWidth = 11; g.strokeStyle = CREAM; g.beginPath(); path(); g.stroke();
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = lw; g.lineJoin = 'round'; g.beginPath(); path(); g.stroke();
+}
+// motifs
+function parang(color, gap = 70, off = 0) {
+  g.save(); g.rotate(-Math.PI / 4); g.strokeStyle = color; g.lineWidth = 12;
+  for (let k = -40; k < 40; k++) {
+    const y = k * gap + mod(off, gap);
+    g.beginPath(); for (let x = -2600; x < 2600; x += 30) g.lineTo(x, y + Math.sin(x / 40) * 12); g.stroke();
+  }
+  g.restore();
+}
+function kawung(color, step = 64, ox = 0) {
+  g.fillStyle = color;
+  for (let y = -480; y < H; y += step) for (let x = -320 + mod(ox, step); x < W + step; x += step) {
+    for (let a = 0; a < 4; a++) { g.beginPath(); g.ellipse(x + Math.cos(a * Math.PI / 2 + Math.PI / 4) * 14, y + Math.sin(a * Math.PI / 2 + Math.PI / 4) * 14, 13, 7, a * Math.PI / 2 + Math.PI / 4, 0, TAU); g.fill(); }
+  }
+}
+function truntum(color, step = 46, ox = 0) {
+  g.fillStyle = color;
+  for (let y = -480; y < H; y += step) for (let x = -320 + mod(ox + (Math.round(y / step) % 2) * step / 2, step); x < W + step; x += step) {
+    for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(x + Math.cos(a * TAU / 5) * 7, y + Math.sin(a * TAU / 5) * 7, 4, 0, TAU); g.fill(); }
+  }
+}
+// mega mendung cloud: the same blob drawn smaller and lighter, inside itself
+function megaMendung(cx, cy, s) {
+  const tones = [INDIGO, '#2F4478', '#41598F', INDIGOL, '#8BA3C7', CREAM];
+  tones.forEach((col, k) => {
+    const f = 1 - k * 0.15;
+    g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = k === 0 ? 5 : 2;
+    g.beginPath();
+    for (let a = 0; a <= TAU + 0.01; a += 0.05) {
+      const r = s * f * (100 + 26 * Math.sin(5 * a) * (a > Math.PI ? 1 : 0.4));
+      const x = cx + Math.cos(a) * r * 1.7, y = cy + Math.sin(a) * r * 0.75 - k * 3;
+      a === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.closePath(); g.fill(); g.stroke();
+  });
+}
+// a terrace edge that loops: period divides the scroll exactly
+function band(top, amp, period, off) { return () => { g.moveTo(-20, H + 20); for (let x = -20; x <= W + 20; x += 15) g.lineTo(x, top + amp * Math.sin(TAU * (x + off) / period)); g.lineTo(W + 20, H + 20); g.closePath(); }; }
+
+function kancil(t) {
+  const step = (t % 0.5) / 0.5, bob = -Math.abs(Math.sin(step * Math.PI)) * 12;
+  const blink = (t % 3) > 2.85 ? 0.15 : 1;
+  g.save(); g.translate(KX, GROUND + bob); g.scale(S, S);
+  [[-72, 0], [-38, 0.5], [48, 0.5], [82, 0]].forEach(([lx, ph]) => {
+    g.save(); g.translate(lx, -115); g.rotate(Math.sin(TAU * (t / 0.5 + ph)) * 0.42);
+    wax(() => g.roundRect(-9, 0, 18, 112, 8), SOGAND, null, 4);
+    g.fillStyle = INK; g.fillRect(-10, 100, 20, 14); g.restore();
+  });
+  wax(() => { g.moveTo(-112, -195); g.lineTo(-150, -236); g.lineTo(-104, -170); g.closePath(); }, CREAM, null, 4);
+  wax(() => g.ellipse(0, -170, 120, 72, 0, 0, TAU), SOGAN, () => kawung(SOGAND, 52));
+  wax(() => { g.moveTo(58, -212); g.lineTo(96, -292); g.lineTo(146, -276); g.lineTo(104, -178); g.closePath(); }, SOGAN, () => truntum(SOGAND, 40));
+  wax(() => g.ellipse(14, -138, 78, 30, 0, 0, TAU), CREAM, null, 4);
+  wax(() => { g.moveTo(96, -338); g.lineTo(70, -424); g.lineTo(124, -346); g.closePath(); g.moveTo(132, -344); g.lineTo(158, -426); g.lineTo(164, -332); g.closePath(); }, SOGAN, null, 4);
+  wax(() => g.ellipse(120, -300, 58, 52, 0, 0, TAU), SOGAN, () => truntum(SOGAND, 40));
+  wax(() => g.ellipse(170, -280, 44, 27, 0.35, 0, TAU), CREAM, null, 4);
+  g.fillStyle = INK; g.beginPath(); g.ellipse(128, -306, 14, 17 * blink, 0, 0, TAU); g.fill();
+  g.fillStyle = CREAM; g.beginPath(); g.arc(133, -313, 5 * blink, 0, TAU); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.arc(208, -266, 9, 0, TAU); g.fill();
+  g.restore();
+  return {x: KX + 85 * S, y: GROUND + bob - 235 * S};
+}
+function kite(t, neck) {
+  const kx = 790 + Math.sin(TAU * t / 3) * 40, ky = 420 + Math.sin(TAU * t / 2) * 26, rot = Math.sin(TAU * t / 1.5) * 0.12;
+  // string with a gentle sag
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(neck.x, neck.y); g.quadraticCurveTo((neck.x + kx) / 2 + 60, (neck.y + ky) / 2 + 120, kx, ky + 110); g.stroke();
+  g.save(); g.translate(kx, ky); g.rotate(rot);
+  // tail ribbon with little bows
+  g.strokeStyle = INK; g.lineWidth = 4; g.beginPath();
+  for (let k = 0; k <= 20; k++) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  for (let k = 4; k <= 20; k += 5) { const y = 130 + k * 16, x = Math.sin(TAU * (t / 1.5) - k * 0.45) * (6 + k * 2); wax(() => { g.moveTo(x, y); g.lineTo(x - 22, y - 12); g.lineTo(x - 22, y + 12); g.closePath(); g.moveTo(x, y); g.lineTo(x + 22, y - 12); g.lineTo(x + 22, y + 12); g.closePath(); }, GOLD, null, 3); }
+  const dia = () => { g.moveTo(0, -125); g.lineTo(98, -20); g.lineTo(0, 132); g.lineTo(-98, -20); g.closePath(); };
+  wax(dia, INDIGO, () => parang(INDIGOL, 46));
+  g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -125); g.lineTo(0, 132); g.moveTo(-98, -20); g.lineTo(98, -20); g.stroke();
+  wax(() => g.arc(0, -20, 22, 0, TAU), GOLD, null, 4);
+  g.restore();
+}
+
+function draw(t) {
+  t = mod(t, L);
+  g.clearRect(0, 0, W, H);
+  // cream mori cloth, a faint truntum all over
+  g.fillStyle = CREAM; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = 0.25; truntum(GOLD, 70); g.restore();
+  // setting sun as a big kawung medallion
+  wax(() => g.arc(300, 560, 150, 0, TAU), GOLD, () => kawung(SOGAN, 56), 7);
+  // mega mendung clouds drifting, they wrap over a 1400 px path once per loop
+  for (let i = 0; i < 3; i++) { const x = mod(i * 470 - (t / L) * 1400, 1400) - 160; megaMendung(x, 260 + i * 150, 0.55 + 0.12 * (i % 2)); }
+  // birds: canting strokes
+  g.strokeStyle = INK; g.lineWidth = 6; g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const x = mod(i * 320 - (t / L) * 1280, 1280) - 100, y = 700 + (i % 2) * 90 + Math.sin(TAU * t / 3 + i) * 20, f = Math.sin(TAU * t * 2 + i) * 18;
+    g.beginPath(); g.moveTo(x - 34, y - f); g.quadraticCurveTo(x - 14, y - 20, x, y); g.quadraticCurveTo(x + 14, y - 20, x + 34, y - f); g.stroke();
+  }
+  // mountain in parang rusak
+  wax(() => { g.moveTo(-60, 1120); g.lineTo(220, 760); g.lineTo(330, 740); g.lineTo(640, 1120); g.closePath(); }, SOGAND, () => parang(SOGAN, 64, t / L * 64), 7);
+  wax(() => { g.moveTo(660, 1120); g.lineTo(900, 860); g.lineTo(1160, 1120); g.closePath(); }, INDIGO, () => parang(INDIGOL, 64, -t / L * 64), 7);
+  // terraces: back to front, each band moves faster
+  const bands = [[1060, 16, 1080, 1, GOLD, SOGAN], [1160, 18, 540, 1, SOGAN, SOGAND], [1260, 20, 540, 2, INDIGO, INDIGOL], [1370, 22, 540, 2, GOLD, SOGAN]];
+  bands.forEach(([top, amp, per, n, col, mot], j) => {
+    const off = (t / L) * per * n;
+    wax(band(top, amp, per, off), col, () => {
+      // rice seedlings in rows
+      g.strokeStyle = mot; g.lineWidth = 6;
+      for (let r = 0; r < 4; r++) for (let x = -30 - mod(off, 45); x < W + 30; x += 45) { const y = top + 34 + r * 22; g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x - 5, y - 6); g.moveTo(x, y + 9); g.lineTo(x + 6, y - 6); g.stroke(); }
+    }, 6);
+  });
+  // the pematang the kancil walks on
+  const front = (t / L) * 540 * 4;
+  wax(() => g.rect(-20, GROUND - 14, W + 40, 60), SOGAND, () => parang(SOGAN, 40, 0), 6);
+  // flooded field in front, reflecting the sky as indigo waves
+  wax(band(GROUND + 46, 0, 540, front), INDIGO, () => {
+    g.strokeStyle = INDIGOL; g.lineWidth = 7;
+    for (let r = 0; r < 12; r++) { const y = GROUND + 100 + r * 32; g.beginPath(); for (let x = -40; x < W + 40; x += 20) g.lineTo(x, y + Math.sin(TAU * (x + front) / 270 + r) * 8); g.stroke(); }
+  }, 6);
+  // grass tufts on the dike, scrolling with the ground
+  g.strokeStyle = INK; g.lineWidth = 5;
+  for (let x = -mod(front, 90); x < W + 90; x += 90) { g.beginPath(); g.moveTo(x, GROUND - 12); g.lineTo(x - 12, GROUND - 40); g.moveTo(x, GROUND - 12); g.lineTo(x + 4, GROUND - 46); g.moveTo(x, GROUND - 12); g.lineTo(x + 18, GROUND - 36); g.stroke(); }
+  const neck = kancil(t);
+  kite(t, neck);
+  // fine wax crackle over the whole cloth
+  g.save(); g.globalAlpha = 0.16; g.strokeStyle = INDIGO; g.lineWidth = 1.5;
+  for (let i = 0; i < 60; i++) { let x = rnd(i) * W, y = rnd(i + 99) * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd(i * 7 + k) - 0.5) * 90; y += (rnd(i * 11 + k) - 0.3) * 90; g.lineTo(x, y); } g.stroke(); }
+  g.restore();
+}
+window.draw = draw;
+const start = performance.now();
+(function loop() { draw((performance.now() - start) / 1000); requestAnimationFrame(loop); })();
+</script></body></html>
